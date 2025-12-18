@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VideoSync Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: black;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .timer-display {
+            background: #333;
+            color: #4CAF50;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            text-align: center;
+            margin: 20px 0;
+            letter-spacing: 2px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .controls button {
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .room-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .host-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #333;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .timer-controls button {
+            width: auto;
+            padding: 10px 20px;
+        }
+        
+        .video-source {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .video-source button {
+            flex: 1;
+            padding: 10px;
+        }
+        
+        .active-source {
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 VideoSync Timer</h1>
+        
+        <!-- Главное меню -->
+        <div id="mainMenu" class="card">
+            <div class="form-group">
+                <input type="text" id="roomName" placeholder="Название комнаты">
+            </div>
+            <div class="form-group">
+                <input type="text" id="userName" placeholder="Ваше имя">
+            </div>
+            <button onclick="createRoom()">🎬 Создать комнату (стать хостом)</button>
+            
+            <div style="margin: 30px 0; text-align: center; color: #666;">или</div>
+            
+            <div class="form-group">
+                <input type="text" id="joinRoomId" placeholder="ID комнаты для присоединения">
+            </div>
+            <button onclick="joinRoom()">👥 Присоединиться к комнате</button>
+        </div>
+        
+        <!-- Комната -->
+        <div id="roomView" class="hidden">
+            <div class="room-info">
+                <h2>
+                    Комната: <span id="currentRoomName"></span>
+                    <span id="userRoleBadge" class="host-badge hidden"></span>
+                </h2>
+                <p>ID комнаты: <strong id="currentRoomId"></strong></p>
+                <p>Хост: <strong id="hostName"></strong></p>
+                <p style="margin-top: 10px;">
+                    <button onclick="copyRoomLink()" style="width: auto; padding: 10px 20px;">
+                        📋 Скопировать ссылку для приглашения
+                    </button>
+                </p>
+            </div>
+            
+            <!-- Таймер хоста -->
+            <div id="hostTimerSection" class="hidden">
+                <div class="timer-display">
+                    ⏱️ Таймер хоста: <span id="hostTimer">00:00:00</span>
+                </div>
+                <div class="timer-controls">
+                    <button onclick="startHostTimer()" id="startTimerBtn">▶️ Запустить таймер</button>
+                    <button onclick="pauseHostTimer()" id="pauseTimerBtn" class="hidden">⏸️ Пауза</button>
+                    <button onclick="resetHostTimer()">🔄 Сбросить таймер</button>
+                </div>
+            </div>
+            
+            <!-- Видео -->
+            <div class="card">
+                <h3>Выберите источник видео:</h3>
+                <div class="video-source">
+                    <button onclick="selectVideoSource('vk')" class="active-source" id="vkBtn">VK Видео</button>
+                    <button onclick="selectVideoSource('youtube')" id="youtubeBtn">YouTube</button>
+                    <button onclick="selectVideoSource('other')" id="otherBtn">Другое</button>
+                </div>
+                
+                <div class="form-group" id="vkUrlGroup">
+                    <input type="text" id="vkVideoUrl" placeholder="Вставьте ссылку на VK видео">
+                </div>
+                
+                <div class="form-group hidden" id="youtubeUrlGroup">
+                    <input type="text" id="youtubeVideoUrl" placeholder="Вставьте ссылку на YouTube видео">
+                </div>
+                
+                <div class="form-group hidden" id="otherUrlGroup">
+                    <input type="text" id="otherVideoUrl" placeholder="Вставьте прямую ссылку на видео">
+                </div>
+                
+                <button onclick="loadVideo()">📺 Загрузить видео</button>
+                
+                <div class="video-container">
+                    <iframe id="videoFrame" allowfullscreen></iframe>
+                </div>
+                
+                <div class="timer-display">
+                    Ваше время: <span id="userTimer">00:00:00</span>
+                </div>
+                
+                <div class="controls">
+                    <button onclick="syncWithHost()" id="syncBtn" class="hidden">🔄 Синхронизировать по таймеру хоста</button>
+                    <button onclick="leaveRoom()">🚪 Выйти из комнаты</button>
+                </div>
+                
+                <div id="status" class="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Основные переменные
+        let currentRoom = null;
+        let isHost = false;
+        let userId = null;
+        let hostTimer = 0; // Таймер хоста в секундах
+        let hostTimerInterval = null;
+        let isHostTimerRunning = false;
+        let currentVideoSource = 'vk';
+        
+        // Инициализация
+        function init() {
+            userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            checkUrlParams();
+        }
+        
+        // Создать комнату
+        function createRoom() {
+            const roomName = document.getElementById('roomName').value.trim();
+            const userName = document.getElementById('userName').value.trim();
+            
+            if (!roomName || !userName) {
+                showStatus('Введите название комнаты и ваше имя', 'error');
+                return;
+            }
+            
+            // Генерируем ID комнаты
+            const roomId = generateRoomId();
+            
+            // Создаем комнату
+            currentRoom = {
+                id: roomId,
+                name: roomName,
+                hostId: userId,
+                hostName: userName,
+                hostTimer: 0,
+                isHostTimerRunning: false,
+                videoUrl: '',
+                videoSource: 'vk',
+                createdAt: Date.now(),
+                users: [{
+                    id: userId,
+                    name: userName,
+                    isHost: true
+                }]
+            };
+            
+            isHost = true;
+            
+            // Сохраняем комнату
+            saveRoom();
+            
+            // Показываем комнату
+            showRoom();
+            
+            showStatus(`Комната создана! ID: ${roomId}`, 'success');
+        }
+        
+        // Присоединиться к комнате
+        function joinRoom() {
+            const roomId = document.getElementById('joinRoomId').value.trim();
+            const userName = document.getElementById('userName').value.trim();
+            
+            if (!roomId) {
+                showStatus('Введите ID комнаты', 'error');
+                return;
+            }
+            
+            if (!userName) {
+                showStatus('Введите ваше имя', 'error');
+                return;
+            }
+            
+            // Получаем комнату из localStorage
+            const roomData = localStorage.getItem('room_' + roomId);
+            if (!roomData) {
+                showStatus('Комната не найдена', 'error');
+                return;
+            }
+            
+            currentRoom = JSON.parse(roomData);
+            isHost = false;
+            
+            // Обновляем время создания
+            currentRoom.createdAt = Date.now();
+            
+            // Добавляем пользователя
+            currentRoom.users.push({
+                id: userId,
+                name: userName,
+                isHost: false
+            });
+            
+            saveRoom();
+            showRoom();
+            
+            showStatus(`Вы присоединились к комнате как ${userName}`, 'success');
+        }
+        
+        // Показать комнату
+        function showRoom() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('roomView').classList.remove('hidden');
+            
+            document.getElementById('currentRoomName').textContent = currentRoom.name;
+            document.getElementById('currentRoomId').textContent = currentRoom.id;
+            document.getElementById('hostName').textContent = currentRoom.hostName;
+            
+            const badge = document.getElementById('userRoleBadge');
+            if (isHost) {
+                badge.textContent = '👑 ХОСТ';
+                badge.classList.remove('hidden');
+                document.getElementById('hostTimerSection').classList.remove('hidden');
+                document.getElementById('syncBtn').classList.add('hidden');
+                
+                // Загружаем таймер хоста
+                hostTimer = currentRoom.hostTimer || 0;
+                isHostTimerRunning = currentRoom.isHostTimerRunning || false;
+                
+                updateHostTimerDisplay();
+                
+                if (isHostTimerRunning) {
+                    startHostTimerInternal();
+                }
+            } else {
+                badge.textContent = '👤 ЗРИТЕЛЬ';
+                badge.classList.remove('hidden');
+                document.getElementById('hostTimerSection').classList.add('hidden');
+                document.getElementById('syncBtn').classList.remove('hidden');
+                
+                // Обновляем таймер пользователя
+                updateUserTimerDisplay();
+            }
+            
+            // Загружаем видео, если оно есть
+            if (currentRoom.videoUrl) {
+                loadVideoFromUrl(currentRoom.videoUrl, currentRoom.videoSource);
+            }
+        }
+        
+        // Генерация ID комнаты
+        function generateRoomId() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+        
+        // Выбор источника видео
+        function selectVideoSource(source) {
+            currentVideoSource = source;
+            
+            // Обновляем кнопки
+            document.getElementById('vkBtn').classList.remove('active-source');
+            document.getElementById('youtubeBtn').classList.remove('active-source');
+            document.getElementById('otherBtn').classList.remove('active-source');
+            document.getElementById(source + 'Btn').classList.add('active-source');
+            
+            // Показываем нужное поле
+            document.getElementById('vkUrlGroup').classList.add('hidden');
+            document.getElementById('youtubeUrlGroup').classList.add('hidden');
+            document.getElementById('otherUrlGroup').classList.add('hidden');
+            document.getElementById(source + 'UrlGroup').classList.remove('hidden');
+        }
+        
+        // Загрузить видео
+        function loadVideo() {
+            let videoUrl = '';
+            
+            switch(currentVideoSource) {
+                case 'vk':
+                    videoUrl = document.getElementById('vkVideoUrl').value.trim();
+                    if (!videoUrl.includes('vk.com/video')) {
+                        showStatus('Введите корректную ссылку на VK видео', 'error');
+                        return;
+                    }
+                    break;
+                case 'youtube':
+                    videoUrl = document.getElementById('youtubeVideoUrl').value.trim();
+                    if (!videoUrl.includes('youtube.com') && !videoUrl.includes('youtu.be')) {
+                        showStatus('Введите корректную ссылку на YouTube', 'error');
+                        return;
+                    }
+                    break;
+                case 'other':
+                    videoUrl = document.getElementById('otherVideoUrl').value.trim();
+                    if (!videoUrl) {
+                        showStatus('Введите ссылку на видео', 'error');
+                        return;
+                    }
+                    break;
+            }
+            
+            // Если я хост - сбрасываю таймер при смене видео
+            if (isHost) {
+                resetHostTimer();
+            }
+            
+            // Загружаем видео
+            loadVideoFromUrl(videoUrl, currentVideoSource);
+            
+            // Сохраняем в комнату
+            currentRoom.videoUrl = videoUrl;
+            currentRoom.videoSource = currentVideoSource;
+            saveRoom();
+            
+            showStatus('Видео загружено', 'success');
+        }
+        
+        // Загрузить видео по URL
+        function loadVideoFromUrl(url, source) {
+            const frame = document.getElementById('videoFrame');
+            let embedUrl = url;
+            
+            switch(source) {
+                case 'vk':
+                    let vkParams = '';
+                    if (url.includes('?')) {
+                        vkParams = url.split('?')[1];
+                    } else {
+                        // Извлекаем ID видео из VK ссылки
+                        const match = url.match(/video(-?\d+_\d+)/);
+                        if (match) {
+                            vkParams = 'oid=' + match[1].split('_')[0] + '&id=' + match[1].split('_')[1];
+                        }
+                    }
+                    embedUrl = `https://vk.com/video_ext.php?${vkParams}`;
+                    break;
+                    
+                case 'youtube':
+                    let videoId = '';
+                    if (url.includes('youtube.com/watch?v=')) {
+                        videoId = url.split('v=')[1].split('&')[0];
+                    } else if (url.includes('youtu.be/')) {
+                        videoId = url.split('youtu.be/')[1].split('?')[0];
+                    }
+                    embedUrl = `https://www.youtube.com/embed/${videoId}`;
+                    break;
+            }
+            
+            frame.src = embedUrl;
+        }
+        
+        // Таймер хоста
+        function startHostTimer() {
+            if (!isHostTimerRunning) {
+                isHostTimerRunning = true;
+                startHostTimerInternal();
+                
+                document.getElementById('startTimerBtn').classList.add('hidden');
+                document.getElementById('pauseTimerBtn').classList.remove('hidden');
+                
+                // Сохраняем состояние
+                currentRoom.isHostTimerRunning = true;
+                saveRoom();
+            }
+        }
+        
+        function startHostTimerInternal() {
+            if (hostTimerInterval) clearInterval(hostTimerInterval);
+            
+            hostTimerInterval = setInterval(() => {
+                hostTimer++;
+                currentRoom.hostTimer = hostTimer;
+                updateHostTimerDisplay();
+                saveRoom();
+            }, 1000);
+        }
+        
+        function pauseHostTimer() {
+            if (isHostTimerRunning) {
+                isHostTimerRunning = false;
+                clearInterval(hostTimerInterval);
+                
+                document.getElementById('startTimerBtn').classList.remove('hidden');
+                document.getElementById('pauseTimerBtn').classList.add('hidden');
+                
+                // Сохраняем состояние
+                currentRoom.isHostTimerRunning = false;
+                saveRoom();
+            }
+        }
+        
+        function resetHostTimer() {
+            hostTimer = 0;
+            isHostTimerRunning = false;
+            clearInterval(hostTimerInterval);
+            
+            document.getElementById('startTimerBtn').classList.remove('hidden');
+            document.getElementById('pauseTimerBtn').classList.add('hidden');
+            
+            updateHostTimerDisplay();
+            
+            // Сохраняем состояние
+            currentRoom.hostTimer = 0;
+            currentRoom.isHostTimerRunning = false;
+            saveRoom();
+            
+            showStatus('Таймер сброшен', 'info');
+        }
+        
+        function updateHostTimerDisplay() {
+            const hours = Math.floor(hostTimer / 3600);
+            const minutes = Math.floor((hostTimer % 3600) / 60);
+            const seconds = hostTimer % 60;
+            
+            document.getElementById('h
